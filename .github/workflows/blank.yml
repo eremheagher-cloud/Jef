@@ -4,12 +4,14 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - run: |
           set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev
           for z in cat-launcher-v20-parte-*.zip; do unzip -qo "$z"; done
           cd starling-test-0.8.1-1
           git init -q
           git apply ../porte-26.4.1.patch
-          cargo check -p horizon-protocol
+          cargo check -p horizon-client --message-format=short
