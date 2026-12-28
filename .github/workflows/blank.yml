@@ -88,6 +88,24 @@ jobs:
             exit "$code"
           fi
           echo "APK compilado sem erros."
+      - name: Mostrar erros do Java (so se falhar)
+        if: failure()
+        run: |
+          mkdir -p "$RUNNER_TEMP/java-logs"
+          find "$SRC/.local" "$SRC/target" -name '*.log' -type f -print0 | while IFS= read -r -d '' f; do
+            if grep -q "error:" "$f"; then
+              echo "===== $f ====="
+              grep -A4 "error:" "$f" | head -n 80
+              cp "$f" "$RUNNER_TEMP/java-logs/$(echo "${f#$SRC/}" | tr / _)"
+            fi
+          done
+      - name: Guardar logs do Java (so se falhar)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Log-java-${{ matrix.abi }}
+          path: ${{ runner.temp }}/java-logs
+          include-hidden-files: true
       - name: Guardar o log completo (so se falhar)
         if: failure()
         uses: actions/upload-artifact@v4
