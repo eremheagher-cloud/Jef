@@ -1,27 +1,29 @@
-name: dados-mc
+name: porte-mc
 on: workflow_dispatch
 jobs:
-  dados:
+  porte:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '25'
       - run: |
           set -euo pipefail
-          M=https://piston-meta.mojang.com/mc/game/version_manifest_v2.json
-          curl -fsSL $M -o manifest.json
-          for V in 26.3 26.4.1; do
-            URL=$(jq -r --arg v "$V" '.versions[]|select(.id==$v)|.url' manifest.json)
-            JAR=$(curl -fsSL "$URL" | jq -r .downloads.server.url)
-            mkdir -p "$V"
-            (cd "$V" && curl -fsSL "$JAR" -o server.jar &&
-              java -DbundlerMainClass=net.minecraft.data.Main -jar server.jar --reports --output out)
-            mkdir -p saida
-            cp -r "$V/out/reports" "saida/$V"
-          done
-      - uses: actions/upload-artifact@v4
+          for z in cat-launcher-v20-parte-*.zip; do unzip -qo "$z"; done
+          cd starling-test-0.8.1-1
+          export HORIZON_VERSIONS="$RUNNER_TEMP/versoes"
+          python3 tools/version_port.py prepare 26.3
+          python3 tools/version_port.py prepare 26.4.1
+          python3 tools/version_port.py diff 26.3 26.4.1
+          python3 tools/version_port.py report 26.3 26.4.1
+      - if: always()
+        run: |
+          mkdir -p saida
+          find "$RUNNER_TEMP" \( -name 'diff.json' -o -name 'report.*' -o -name 'version.json' \) -exec cp --parents {} saida \;
+      - if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: dados-mc
+          name: porte-mc
           path: saida
