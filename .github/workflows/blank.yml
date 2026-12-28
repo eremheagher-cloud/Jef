@@ -20,13 +20,14 @@ jobs:
           git commit -qm base
           export HORIZON_VERSIONS="$RUNNER_TEMP/versoes"
           export HORIZON_PORTS="$RUNNER_TEMP/portes"
+          export HORIZON_SHARED_LOCAL="$RUNNER_TEMP/shared-local"
+          mkdir -p "$HORIZON_SHARED_LOCAL/tools" "$RUNNER_TEMP/saida"
           python3 tools/version_port.py prepare 26.3 --download
           python3 tools/version_port.py prepare 26.4.1
           python3 tools/version_port.py diff 26.3 26.4.1
           python3 tools/version_port.py report 26.3 26.4.1
-          python3 tools/version_port.py regen 26.4.1 --base HEAD || echo "regen failed"
-          mkdir -p "$RUNNER_TEMP/saida"
-          if [ -d "$HORIZON_PORTS/26.4.1" ]; then
+          python3 tools/version_port.py regen 26.4.1 --base HEAD 2>&1 | tee "$RUNNER_TEMP/saida/regen.log" || echo "regen failed"
+          if git -C "$HORIZON_PORTS/26.4.1" rev-parse -q --verify HEAD~1; then
             git -C "$HORIZON_PORTS/26.4.1" diff --binary HEAD~1 HEAD > "$RUNNER_TEMP/saida/porte.patch"
           fi
           cp "$HORIZON_VERSIONS"/diff-26.3-26.4.1/regen.json "$RUNNER_TEMP/saida/" || true
