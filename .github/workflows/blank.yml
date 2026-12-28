@@ -1,38 +1,15 @@
-name: porte-mc
+name: check-port
 on: workflow_dispatch
 jobs:
-  porte:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '25'
+      - uses: dtolnay/rust-toolchain@stable
       - run: |
           set -euo pipefail
           for z in cat-launcher-v20-parte-*.zip; do unzip -qo "$z"; done
           cd starling-test-0.8.1-1
           git init -q
-          git config user.name ci
-          git config user.email ci@localhost
-          git add -A
-          git commit -qm base
-          export HORIZON_VERSIONS="$RUNNER_TEMP/versoes"
-          export HORIZON_PORTS="$RUNNER_TEMP/portes"
-          export HORIZON_SHARED_LOCAL="$RUNNER_TEMP/shared-local"
-          mkdir -p "$HORIZON_SHARED_LOCAL/tools" "$RUNNER_TEMP/saida"
-          python3 tools/version_port.py prepare 26.3 --download
-          python3 tools/version_port.py prepare 26.4.1
-          python3 tools/version_port.py diff 26.3 26.4.1
-          python3 tools/version_port.py report 26.3 26.4.1
-          python3 tools/version_port.py regen 26.4.1 --base HEAD 2>&1 | tee "$RUNNER_TEMP/saida/regen.log" || echo "regen failed"
-          if git -C "$HORIZON_PORTS/26.4.1" rev-parse -q --verify HEAD~1; then
-            git -C "$HORIZON_PORTS/26.4.1" diff --binary HEAD~1 HEAD > "$RUNNER_TEMP/saida/porte.patch"
-          fi
-          cp "$HORIZON_VERSIONS"/diff-26.3-26.4.1/regen.json "$RUNNER_TEMP/saida/" || true
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: porte-mc
-          path: ${{ runner.temp }}/saida
+          git apply ../porte-26.4.1.patch
+          cargo check -p horizon-protocol
