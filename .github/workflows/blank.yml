@@ -1,0 +1,27 @@
+name: dados-mc
+on: workflow_dispatch
+jobs:
+  dados:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - run: |
+          set -euo pipefail
+          M=https://piston-meta.mojang.com/mc/game/version_manifest_v2.json
+          curl -fsSL $M -o manifest.json
+          for V in 26.3 26.4.1; do
+            URL=$(jq -r --arg v "$V" '.versions[]|select(.id==$v)|.url' manifest.json)
+            JAR=$(curl -fsSL "$URL" | jq -r .downloads.server.url)
+            mkdir -p "$V"
+            (cd "$V" && curl -fsSL "$JAR" -o server.jar &&
+              java -DbundlerMainClass=net.minecraft.data.Main -jar server.jar --reports --output out)
+            mkdir -p saida
+            cp -r "$V/out/reports" "saida/$V"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dados-mc
+          path: saida
